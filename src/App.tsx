@@ -1,34 +1,38 @@
-import Navbar from "./components/Navbar";
-import Hero from "./components/Hero";
-import About from "./components/About";
-import Education from "./components/Education";
-import Experience from "./components/Experience";
-import Skills from "./components/Skills";
-import Certifications from "./components/Certifications";
-import Projects from "./components/Projects";
-import Contact from "./components/Contact";
-import Footer from "./components/Footer";
-import "./App.css";
+import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion'
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { Layout } from './components/Layout'
+import { RouteError } from './components/RouteError'
 
-function App() {
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    errorElement: <RouteError />,
+    HydrateFallback: () => null,
+    children: [
+      { index: true, lazy: async () => ({ Component: (await import('./pages/Home')).Home }) },
+      { path: 'journey', lazy: async () => ({ Component: (await import('./pages/Journey')).Journey }) },
+      { path: 'experience', lazy: async () => ({ Component: (await import('./pages/Experience')).Experience }) },
+      { path: 'projects', lazy: async () => ({ Component: (await import('./pages/Projects')).Projects }) },
+      {
+        path: 'projects/:slug',
+        lazy: async () => ({ Component: (await import('./pages/ProjectDetail')).ProjectDetail }),
+      },
+      {
+        path: 'certifications',
+        lazy: async () => ({ Component: (await import('./pages/Certifications')).Certifications }),
+      },
+      { path: 'contact', lazy: async () => ({ Component: (await import('./pages/Contact')).Contact }) },
+      { path: '*', lazy: async () => ({ Component: (await import('./pages/NotFound')).NotFound }) },
+    ],
+  },
+])
+
+export function App() {
   return (
-    <div className="app-container">
-      <Navbar />
-
-      <main>
-        <Hero />
-        <About />
-        <Education />
-        <Experience />
-        <Skills />
-        <Certifications />
-        <Projects />
-        <Contact />
-      </main>
-
-      <Footer />
-    </div>
-  );
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
+        <RouterProvider router={router} />
+      </MotionConfig>
+    </LazyMotion>
+  )
 }
-
-export default App;

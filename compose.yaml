@@ -1,0 +1,12 @@
+services:
+  portfolio:
+    build:
+      context: .
+      # Read from .env. Vite needs them at build time, so rebuild after changing one.
+      args:
+        VITE_FORMSPREE_ID: ${VITE_FORMSPREE_ID:-}
+        VITE_SITE_URL: ${VITE_SITE_URL:-}
+    image: portfolio
+    ports:
+      - '8080:8080'
+    restart: unless-stopped

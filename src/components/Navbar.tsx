@@ -1,256 +1,149 @@
-import React, { useState, useEffect } from "react";
-import {
-  Terminal,
-  Menu,
-  X,
-  User,
-  GraduationCap,
-  Cpu,
-  Award,
-  Briefcase,
-  MessageSquare,
-  Github,
-  Linkedin,
-  ChevronRight,
-} from "lucide-react";
-import "./Navbar.css";
+import { m } from 'framer-motion'
+import { Menu, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink } from 'react-router'
+import { profile } from '../data/profile'
+import { useScrolled } from '../hooks/useScrolled'
+import { ThemeToggle } from './ThemeToggle'
 
-const Navbar: React.FC = () => {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState("home");
-  const resumeHref = `${import.meta.env.BASE_URL}Kavinu Vanniarachchi CV.pdf`;
+const links = [
+  { to: '/', label: 'Home' },
+  { to: '/journey', label: 'Journey' },
+  { to: '/experience', label: 'Experience' },
+  { to: '/projects', label: 'Projects' },
+  { to: '/certifications', label: 'Certifications' },
+]
+const contact = { to: '/contact', label: 'Contact' }
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-
-    // Active section logic using Intersection Observer
-    const sections = [
-      "home",
-      "about",
-      "education",
-      "experience",
-      "skills",
-      "certifications",
-      "projects",
-      "contact",
-    ];
-    const observerOptions = {
-      root: null,
-      rootMargin: "-20% 0px -70% 0px",
-      threshold: 0,
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setActiveSection(entry.target.id);
-        }
-      });
-    }, observerOptions);
-
-    sections.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-
-    window.addEventListener("scroll", handleScroll);
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      observer.disconnect();
-    };
-  }, []);
+export function Navbar() {
+  const [open, setOpen] = useState(false)
+  const scrolled = useScrolled()
+  const header = useRef<HTMLElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const close = () => setOpen(false)
 
   useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      menuButton.current?.focus()
     }
-  }, [isMobileMenuOpen]);
-
-  useEffect(() => {
-    const themeQuery = window.matchMedia("(prefers-color-scheme: light)");
-    const applyTheme = () => {
-      document.documentElement.dataset.theme = themeQuery.matches ? "light" : "dark";
-    };
-
-    applyTheme();
-    themeQuery.addEventListener("change", applyTheme);
-    return () => themeQuery.removeEventListener("change", applyTheme);
-  }, []);
-
-  useEffect(() => {
-    if (!isMobileMenuOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsMobileMenuOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isMobileMenuOpen]);
-
-  const navLinks = [
-    { name: "About", href: "#about", id: "about", icon: <User size={20} /> },
-    {
-      name: "Education",
-      href: "#education",
-      id: "education",
-      icon: <GraduationCap size={20} />,
-    },
-    {
-      name: "Experience",
-      href: "#experience",
-      id: "experience",
-      icon: <Briefcase size={20} />,
-    },
-    { name: "Skills", href: "#skills", id: "skills", icon: <Cpu size={20} /> },
-    {
-      name: "Certifications",
-      href: "#certifications",
-      id: "certifications",
-      icon: <Award size={20} />,
-    },
-    {
-      name: "Projects",
-      href: "#projects",
-      id: "projects",
-      icon: <Briefcase size={20} />,
-    },
-    { name: "Contact", href: "#contact", id: "contact", icon: <MessageSquare size={20} /> },
-  ];
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [open])
 
   return (
-    <header className={`navbar ${isScrolled ? "scrolled" : ""}`}>
-      <div className="container navbar-content">
-        <a
-          href="#home"
-          className="logo"
-          onClick={() => setIsMobileMenuOpen(false)}
-        >
-          <Terminal className="logo-icon" size={26} />
-          <span className="logo-text">
-            Kavinu<span className="text-gradient">V</span>
-          </span>
-        </a>
-
-        {/* Desktop Nav */}
-        <nav className="desktop-nav">
-          <ul className="nav-list">
-            {navLinks.map((link) => (
-              <li key={link.name}>
-                <a
-                  href={link.href}
-                  className={`nav-link ${activeSection === link.id ? "active" : ""}`}
-                  aria-current={activeSection === link.id ? "page" : undefined}
+    // Clear at the top so the page background runs behind it, then solid so content never shows through.
+    <header
+      ref={header}
+      style={{ viewTransitionName: 'site-header' }}
+      className={`sticky top-0 z-20 border-b transition-colors duration-200 ${
+        scrolled || open ? 'border-line bg-page' : 'border-transparent'
+      }`}
+    >
+      <nav aria-label="Main" className="mx-auto max-w-6xl px-5 sm:px-8">
+        <div className="flex h-16 items-center justify-between gap-4">
+          <Link to="/" viewTransition onClick={close} className="flex min-h-11 items-center gap-2.5 font-semibold tracking-tight">
+            <img src="/favicon.svg" alt="" width={28} height={28} className="size-7" />
+            {profile.name}
+          </Link>
+          <div className="flex items-center gap-1">
+            <ul className="hidden items-center lg:flex">
+              {links.map(({ to, label }) => (
+                <li key={to}>
+                  <NavLink
+                    to={to}
+                    viewTransition
+                    className={({ isActive }) =>
+                      `group/link relative flex h-16 items-center px-3 text-sm font-medium transition-colors ${
+                        isActive ? 'text-link' : 'text-muted hover:text-ink'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {label}
+                        {/* The shared name makes the line slide to the next link when the page changes. */}
+                        <span
+                          aria-hidden="true"
+                          style={isActive ? { viewTransitionName: 'nav-line' } : undefined}
+                          className={`absolute inset-x-3 bottom-3.5 h-0.5 rounded-full ${
+                            isActive
+                              ? 'bg-link'
+                              : 'origin-left scale-x-0 bg-field transition-transform duration-200 group-hover/link:scale-x-100'
+                          }`}
+                        />
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+              <li className="ml-3">
+                <NavLink
+                  to={contact.to}
+                  viewTransition
+                  className={({ isActive }) =>
+                    `flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition-colors ${
+                      isActive
+                        ? 'border-link bg-tint text-link'
+                        : 'border-primary bg-primary text-white hover:border-primary-hover hover:bg-primary-hover'
+                    }`
+                  }
                 >
-                  {link.name}
-                </a>
+                  {contact.label}
+                </NavLink>
               </li>
-            ))}
-          </ul>
-          <div className="nav-actions">
-            <a
-              href={resumeHref}
-              className="resume-btn"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Open CV (PDF)"
+            </ul>
+            <ThemeToggle />
+            <button
+              ref={menuButton}
+              type="button"
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              aria-label={open ? 'Close menu' : 'Open menu'}
+              onClick={() => setOpen(!open)}
+              className="flex size-11 items-center justify-center rounded-lg text-ink lg:hidden"
             >
-              CV
-            </a>
-          </div>
-        </nav>
-
-        <div className="mobile-actions">
-          {/* Mobile menu button */}
-          <button
-            className="mobile-menu-btn"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            aria-label="Toggle menu"
-          >
-            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Nav Menu */}
-      <div
-        className={`mobile-overlay ${isMobileMenuOpen ? "open" : ""}`}
-        onClick={() => setIsMobileMenuOpen(false)}
-      />
-      <div
-        className={`mobile-nav ${isMobileMenuOpen ? "open" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Navigation menu"
-      >
-        <div className="mobile-nav-header">
-          <Terminal size={22} className="mobile-header-icon" />
-          <span className="mobile-header-title">Navigation Hub</span>
-        </div>
-
-        <ul className="mobile-nav-list">
-          {navLinks.map((link, index) => (
-            <li
-              key={link.name}
-              style={{ "--delay": `${index * 0.06}s` } as React.CSSProperties}
-            >
-              <a
-                href={link.href}
-                className={`mobile-nav-link ${activeSection === link.id ? "active" : ""}`}
-                aria-current={activeSection === link.id ? "page" : undefined}
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                <span className="mobile-link-icon">{link.icon}</span>
-                <span className="mobile-link-text">{link.name}</span>
-                <ChevronRight size={18} className="mobile-link-arrow" />
-              </a>
-            </li>
-          ))}
-          <li
-            style={
-              { "--delay": `${navLinks.length * 0.06}s` } as React.CSSProperties
-            }
-          >
-            <a
-              href={resumeHref}
-              className="mobile-resume-link"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Open CV (PDF)"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              <span className="mobile-link-text">Download CV</span>
-            </a>
-          </li>
-        </ul>
-
-        <div className="mobile-nav-footer">
-          <span className="mobile-footer-text">Get in touch</span>
-          <div className="mobile-social-links">
-            <a
-              href="https://github.com/kavinu1"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="GitHub"
-            >
-              <Github size={20} />
-            </a>
-            <a
-              href="https://www.linkedin.com/in/kavinuv"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="LinkedIn"
-            >
-              <Linkedin size={20} />
-            </a>
+              {open ? <X aria-hidden="true" className="size-6" /> : <Menu aria-hidden="true" className="size-6" />}
+            </button>
           </div>
         </div>
-      </div>
+        <div id="mobile-menu" hidden={!open} className="lg:hidden">
+          {open && (
+            <m.ul
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.15 }}
+              className="border-t border-line py-3"
+            >
+              {[...links, contact].map(({ to, label }) => (
+                <li key={to}>
+                  <NavLink
+                    to={to}
+                    viewTransition
+                    onClick={close}
+                    className={({ isActive }) =>
+                      `flex min-h-11 items-center rounded-lg px-3 font-medium ${
+                        isActive ? 'bg-tint text-link dark:text-accent' : 'text-ink'
+                      }`
+                    }
+                  >
+                    {label}
+                  </NavLink>
+                </li>
+              ))}
+            </m.ul>
+          )}
+        </div>
+      </nav>
     </header>
-  );
-};
-
-export default Navbar;
+  )
+}
