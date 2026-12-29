@@ -14,7 +14,10 @@ function readSaved(): Theme | null {
   }
 }
 
-/** Follows the system setting until the visitor picks a theme, then remembers that choice. */
+/**
+ * Follows the system setting until the visitor picks a different theme, then remembers that choice.
+ * Switching back to the system's theme clears the choice, so the site follows the system again.
+ */
 export function useTheme() {
   const [saved, setSaved] = useState<Theme | null>(readSaved)
   const [system, setSystem] = useState<Theme>(() => (systemQuery().matches ? 'dark' : 'light'))
@@ -36,13 +39,15 @@ export function useTheme() {
 
   const toggle = useCallback(() => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
-    setSaved(next)
+    const matchesSystem = next === system
+    setSaved(matchesSystem ? null : next)
     try {
-      localStorage.setItem(STORAGE_KEY, next)
+      if (matchesSystem) localStorage.removeItem(STORAGE_KEY)
+      else localStorage.setItem(STORAGE_KEY, next)
     } catch {
       // The choice still applies for this visit.
     }
-  }, [theme])
+  }, [theme, system])
 
   return { theme, toggle }
 }
